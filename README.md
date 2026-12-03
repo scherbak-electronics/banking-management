@@ -19,7 +19,46 @@ docker compose exec app php artisan make:filament-user
 <http://localhost:8090/admin>. Токен Monobank добавляется в самой админ-панели и
 не хранится в репозитории.
 
-Подробные команды и рекомендации: [docs/SETUP.md](docs/SETUP.md).
+Подробные команды и рекомендации приведены ниже.
+
+## Эксплуатация через Docker
+
+Локальные PHP и Composer не нужны: приложение запускается в Docker-контейнерах.
+На macOS перед запуском убедитесь, что работает OrbStack или Colima.
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Админ-панель доступна по адресу <http://localhost:8090/admin>.
+
+Полезные команды:
+
+```bash
+docker compose logs -f app nginx
+docker compose restart
+docker compose down
+```
+
+`docker compose down` останавливает контейнеры, но сохраняет данные PostgreSQL
+и Redis в Docker volumes. Не используйте `docker compose down -v`, если данные
+нужно сохранить: эта команда удаляет локальные volumes.
+
+Проверка состояния после перезапуска:
+
+```bash
+docker compose ps
+docker compose logs --tail=100 app nginx postgres redis
+```
+
+Команды Laravel, если они понадобятся для обслуживания, выполняются только
+внутри контейнера приложения:
+
+```bash
+docker compose exec app php artisan migrate
+docker compose exec app php artisan optimize:clear
+```
 
 ## Сервисы
 

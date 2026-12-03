@@ -1,0 +1,94 @@
+name: monobank
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+    args:
+      APP_UID: ${APP_UID:-1000}
+      APP_GID: ${APP_GID:-1000}
+  image: monobank-app:local
+  working_dir: /var/www/html
+  restart: unless-stopped
+  volumes:
+    - ./:/var/www/html
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - monobank
+
+services:
+  app:
+    <<: *app
+    container_name: monobank-app
+
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: monobank-nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8090}:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - monobank
+
+  queue:
+    <<: *app
+    container_name: monobank-queue
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=1200
+    stop_grace_period: 30s
+
+  scheduler:
+    <<: *app
+    container_name: monobank-scheduler
+    command: php artisan schedule:work
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: monobank-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-monobank}
+      POSTGRES_USER: ${DB_USERNAME:-monobank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-monobank_local_password}
+    volumes:
+      - monobank-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-monobank} -d ${DB_DATABASE:-monobank}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - monobank
+
+  redis:
+    image: redis:7-alpine
+    container_name: monobank-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - monobank-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - monobank
+
+networks:
+  monobank:
+    name: monobank
+
+volumes:
+  monobank-postgres-data:
+    name: monobank-postgres-data
+  monobank-redis-data:
+    name: monobank-redis-data

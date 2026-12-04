@@ -24,7 +24,7 @@ class StatementExportGenerator
         File::ensureDirectoryExists($directory.'/PDF');
 
         $transactions = Transaction::query()
-            ->with(['bankAccount.connection', 'counterparty'])
+            ->with(['bankAccount.client', 'bankAccount.connection', 'counterparty'])
             ->whereBetween('occurred_at', [$export->date_from->startOfDay(), $export->date_to->endOfDay()])
             ->where('hold', false)
             ->orderBy('occurred_at')
@@ -38,11 +38,12 @@ class StatementExportGenerator
         $this->writeSummaryWorkbook($transactions, $summaryXlsxPath);
         $this->writeSummaryPdf($transactions, $summaryPdfPath);
 
-        foreach ($transactions->groupBy(fn (Transaction $transaction): string => (string) ($transaction->counterparty_id ?: 'unknown')) as $group) {
+        foreach ($transactions->groupBy(fn (Transaction $transaction): string => $transaction->bankAccount->monobank_client_id.':'.($transaction->counterparty_id ?: 'unknown')) as $group) {
             $counterparty = $group->first()->counterparty;
             $name = $counterparty?->name ?? 'Невизначені операції';
             $code = $counterparty?->edrpou;
-            $filename = Str::slug($name.' '.($code ?: 'unknown'), '_');
+            $accountOwner = $group->first()->bankAccount->client;
+            $filename = Str::slug($accountOwner->name.' '.$name.' '.($code ?: 'unknown'), '_');
 
             $this->writeTransactionsWorkbook($group, "{$directory}/Excel/{$filename}.xlsx", 'Операції');
             $this->writePdf($group, "{$directory}/PDF/{$filename}.pdf", 'ВИПИСКА ЗА КОНТРАГЕНТОМ');
@@ -66,16 +67,18 @@ class StatementExportGenerator
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet()->setTitle($sheetTitle);
-        $headers = ['Дата', 'ID операції', 'Рахунок ФОП', 'Контрагент', 'ЄДРПОУ', 'IBAN контрагента', 'Призначення', 'Коментар', 'Надходження', 'Списання', 'Комісія', 'Валюта', 'Залишок рахунку'];
+        $headers = ['Дата', 'Власник рахунку', 'ІПН власника', 'ID операції', 'Рахунок', 'Контрагент', 'ЄДРПОУ', 'IBAN контрагента', 'Призначення', 'Коментар', 'Надходження', 'Списання', 'Комісія', 'Валюта', 'Залишок рахунку'];
         $sheet->fromArray($headers, null, 'A1');
-        $sheet->getStyle('A1:M1')->getFont()->setBold(true);
-        $sheet->getStyle('A1:M1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFDCE6F1');
+        $sheet->getStyle('A1:O1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:O1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFDCE6F1');
 
         foreach ($transactions->values() as $index => $transaction) {
             $row = $index + 2;
             $amount = $transaction->amount_minor / 100;
             $sheet->fromArray([
                 $transaction->occurred_at->format('d.m.Y H:i'),
+                $transaction->bankAccount->client->name,
+                $transaction->bankAccount->client->tin,
                 $transaction->external_id,
                 $transaction->bankAccount->iban,
                 $transaction->counterparty_name,
@@ -89,16 +92,17 @@ class StatementExportGenerator
                 $transaction->currency_code,
                 $transaction->balance_minor === null ? null : $transaction->balance_minor / 100,
             ], null, "A{$row}");
-            foreach (['B', 'C', 'E', 'F'] as $column) {
+            foreach (['C', 'D', 'E', 'G', 'H'] as $column) {
                 $sheet->setCellValueExplicit("{$column}{$row}", (string) $sheet->getCell("{$column}{$row}")->getValue(), DataType::TYPE_STRING);
             }
         }
 
         $lastRow = max(2, $transactions->count() + 1);
-        $sheet->freezePane('A2')->setAutoFilter("A1:M{$lastRow}");
-        $sheet->getStyle("I2:M{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
-        $sheet->getStyle("A1:M{$lastRow}")->getAlignment()->setWrapText(true)->setVertical('top');
-        foreach (range('A', 'M') as $column) {
+        $sheet->freezePane('A2')->setAutoFilter("A1:O{$lastRow}");
+        $sheet->getStyle("K2:M{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("O2:O{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("A1:O{$lastRow}")->getAlignment()->setWrapText(true)->setVertical('top');
+        foreach (range('A', 'O') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
         (new Xlsx($spreadsheet))->save($path);
@@ -109,20 +113,21 @@ class StatementExportGenerator
     {
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet()->setTitle('Контрагенти');
-        $sheet->fromArray(['Контрагент', 'ЄДРПОУ', 'Валюта', 'Кількість', 'Надходження', 'Списання', 'Чистий оборот'], null, 'A1');
-        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+        $sheet->fromArray(['Власник рахунку', 'ІПН власника', 'Контрагент', 'ЄДРПОУ', 'Валюта', 'Кількість', 'Надходження', 'Списання', 'Чистий оборот'], null, 'A1');
+        $sheet->getStyle('A1:I1')->getFont()->setBold(true);
         $row = 2;
 
-        foreach ($transactions->groupBy(fn (Transaction $item): string => ($item->counterparty_id ?: 'unknown').':'.$item->currency_code) as $group) {
+        foreach ($transactions->groupBy(fn (Transaction $item): string => $item->bankAccount->monobank_client_id.':'.($item->counterparty_id ?: 'unknown').':'.$item->currency_code) as $group) {
             $income = $group->where('amount_minor', '>', 0)->sum('amount_minor') / 100;
             $expense = abs($group->where('amount_minor', '<', 0)->sum('amount_minor')) / 100;
-            $sheet->fromArray([$group->first()->counterparty_name ?: 'Невизначено', $group->first()->counterparty_edrpou, $group->first()->currency_code, $group->count(), $income, $expense, $income - $expense], null, "A{$row}");
+            $first = $group->first();
+            $sheet->fromArray([$first->bankAccount->client->name, $first->bankAccount->client->tin, $first->counterparty_name ?: 'Невизначено', $first->counterparty_edrpou, $first->currency_code, $group->count(), $income, $expense, $income - $expense], null, "A{$row}");
             $row++;
         }
 
-        $sheet->freezePane('A2')->setAutoFilter('A1:G'.max(2, $row - 1));
-        $sheet->getStyle('E2:G'.max(2, $row - 1))->getNumberFormat()->setFormatCode('#,##0.00');
-        foreach (range('A', 'G') as $column) {
+        $sheet->freezePane('A2')->setAutoFilter('A1:I'.max(2, $row - 1));
+        $sheet->getStyle('G2:I'.max(2, $row - 1))->getNumberFormat()->setFormatCode('#,##0.00');
+        foreach (range('A', 'I') as $column) {
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
         (new Xlsx($spreadsheet))->save($path);
@@ -144,12 +149,14 @@ class StatementExportGenerator
     private function writeSummaryPdf(Collection $transactions, string $path): void
     {
         $summary = $transactions
-            ->groupBy(fn (Transaction $item): string => ($item->counterparty_id ?: 'unknown').':'.$item->currency_code)
+            ->groupBy(fn (Transaction $item): string => $item->bankAccount->monobank_client_id.':'.($item->counterparty_id ?: 'unknown').':'.$item->currency_code)
             ->map(function (Collection $group): array {
                 $incomeMinor = $group->where('amount_minor', '>', 0)->sum('amount_minor');
                 $expenseMinor = abs($group->where('amount_minor', '<', 0)->sum('amount_minor'));
 
                 return [
+                    'account_owner' => $group->first()->bankAccount->client->name,
+                    'owner_tin' => $group->first()->bankAccount->client->tin,
                     'name' => $group->first()->counterparty_name ?: 'Невизначено',
                     'edrpou' => $group->first()->counterparty_edrpou,
                     'currency' => $group->first()->currency_code,

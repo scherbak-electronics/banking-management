@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class BankAccountResource extends Resource
 {
@@ -19,6 +20,11 @@ class BankAccountResource extends Resource
     public static function table(Table $table): Table
     {
         return BankAccountsTable::configure($table);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with(['client', 'connection']);
     }
 
     public static function getRelations(): array

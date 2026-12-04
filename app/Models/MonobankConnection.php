@@ -29,4 +29,9 @@ class MonobankConnection extends Model
     {
         return $this->hasMany(BankAccount::class);
     }
+
+    public function clients(): HasMany
+    {
+        return $this->hasMany(MonobankClient::class);
+    }
 }

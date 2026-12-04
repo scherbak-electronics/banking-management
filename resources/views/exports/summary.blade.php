@@ -17,11 +17,11 @@
 <body>
 <h1>ЗВЕДЕНИЙ ЗВІТ</h1>
 <table>
-    <thead><tr><th>Контрагент</th><th>ЄДРПОУ</th><th>Валюта</th><th>Кількість</th><th>Надходження</th><th>Списання</th><th>Чистий оборот</th></tr></thead>
+    <thead><tr><th>Власник</th><th>ІПН</th><th>Контрагент</th><th>ЄДРПОУ</th><th>Валюта</th><th>Кількість</th><th>Надходження</th><th>Списання</th><th>Чистий оборот</th></tr></thead>
     <tbody>
     @foreach ($summary as $row)
         <tr>
-            <td>{{ $row['name'] }}</td><td>{{ $row['edrpou'] }}</td><td>{{ $row['currency'] }}</td><td>{{ $row['count'] }}</td>
+            <td>{{ $row['account_owner'] }}</td><td>{{ $row['owner_tin'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['edrpou'] }}</td><td>{{ $row['currency'] }}</td><td>{{ $row['count'] }}</td>
             <td class="amount">{{ number_format($row['income'], 2, ',', ' ') }}</td>
             <td class="amount">{{ number_format($row['expense'], 2, ',', ' ') }}</td>
             <td class="amount">{{ number_format($row['net'], 2, ',', ' ') }}</td>

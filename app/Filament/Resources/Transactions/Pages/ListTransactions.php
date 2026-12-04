@@ -28,10 +28,11 @@ class ListTransactions extends ListRecords
                     Select::make('bank_account_id')
                         ->label('Рахунок')
                         ->options(fn (): array => BankAccount::query()
+                            ->with('client')
                             ->where('is_active', true)
                             ->get()
                             ->mapWithKeys(fn (BankAccount $account): array => [
-                                $account->id => trim(($account->iban ?: $account->external_id).' · '.$account->currency_code),
+                                $account->id => trim($account->client->name.' · '.($account->iban ?: $account->external_id).' · '.$account->currency_code),
                             ])
                             ->all())
                         ->searchable()

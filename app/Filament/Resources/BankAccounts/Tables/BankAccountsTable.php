@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\BankAccounts\Tables;
 
 use App\Models\BankAccount;
+use App\Models\MonobankClient;
 use App\Models\StatementImport;
 use App\Services\Monobank\StatementImporter;
 use App\Support\CurrencyCode;
@@ -12,6 +13,8 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Throwable;
 
@@ -21,6 +24,12 @@ class BankAccountsTable
     {
         return $table
             ->columns([
+                TextColumn::make('client.name')->label('Власник')->searchable()->sortable(),
+                TextColumn::make('client.tin')->label('ІПН')->searchable()->placeholder('—'),
+                TextColumn::make('client.role')
+                    ->label('Клієнт')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => $state === MonobankClient::ROLE_OWNER ? 'Основний' : 'Керований'),
                 TextColumn::make('type')->label('Тип')->badge(),
                 TextColumn::make('currency_code')->label('Валюта')->formatStateUsing(fn (string $state): string => CurrencyCode::normalize($state)),
                 TextColumn::make('iban')->label('IBAN')->copyable(),
@@ -28,7 +37,23 @@ class BankAccountsTable
                 TextColumn::make('transactions_count')->counts('transactions')->label('Операцій'),
             ])
             ->filters([
-                //
+                SelectFilter::make('monobank_connection_id')
+                    ->label('Підключення')
+                    ->relationship('connection', 'name')
+                    ->searchable()
+                    ->preload(),
+                SelectFilter::make('monobank_client_id')
+                    ->label('Власник / ФОП')
+                    ->options(fn (): array => MonobankClient::query()
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (MonobankClient $client): array => [
+                            $client->id => $client->name.($client->tin ? " · {$client->tin}" : ''),
+                        ])
+                        ->all())
+                    ->searchable(),
+                TernaryFilter::make('is_fop')->label('Рахунок ФОП'),
+                TernaryFilter::make('is_active')->label('Активний'),
             ])
             ->recordActions([
                 Action::make('importStatement')

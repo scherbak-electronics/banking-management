@@ -20,6 +20,11 @@ class BankAccount extends Model
         return $this->belongsTo(MonobankConnection::class, 'monobank_connection_id');
     }
 
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(MonobankClient::class, 'monobank_client_id');
+    }
+
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);

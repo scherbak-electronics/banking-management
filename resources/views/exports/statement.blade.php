@@ -17,11 +17,13 @@
 <body>
 <h1>{{ $title }}</h1>
 <table>
-    <thead><tr><th>Дата</th><th>Контрагент</th><th>ЄДРПОУ</th><th>Призначення</th><th>Надходження</th><th>Списання</th><th>Валюта</th></tr></thead>
+    <thead><tr><th>Дата</th><th>Власник</th><th>ІПН</th><th>Контрагент</th><th>ЄДРПОУ</th><th>Призначення</th><th>Надходження</th><th>Списання</th><th>Валюта</th></tr></thead>
     <tbody>
     @foreach ($transactions as $transaction)
         <tr>
             <td>{{ $transaction->occurred_at->format('d.m.Y H:i') }}</td>
+            <td>{{ $transaction->bankAccount->client->name }}</td>
+            <td>{{ $transaction->bankAccount->client->tin }}</td>
             <td>{{ $transaction->counterparty_name }}</td>
             <td>{{ $transaction->counterparty_edrpou }}</td>
             <td>{{ $transaction->description }}</td>

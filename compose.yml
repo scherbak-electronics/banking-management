@@ -13,6 +13,8 @@ x-app: &app
   volumes:
     - ./:/var/www/html
   depends_on:
+    init:
+      condition: service_completed_successfully
     postgres:
       condition: service_healthy
     redis:
@@ -21,6 +23,28 @@ x-app: &app
     - monobank
 
 services:
+  init:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    image: monobank-app:local
+    container_name: monobank-init
+    working_dir: /var/www/html
+    restart: "no"
+    command: /var/www/html/docker/php/init.sh
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - monobank
+
   app:
     <<: *app
     container_name: monobank-app

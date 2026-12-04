@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+
+set -eu
+
+cd "$(dirname "$0")/.."
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "Docker is required. Install OrbStack, Docker Desktop, or Docker Engine." >&2
+    exit 1
+fi
+
+docker compose up -d --build --force-recreate --remove-orphans
+
+echo
+echo "Application is updated: http://localhost:${APP_PORT:-8090}/admin"

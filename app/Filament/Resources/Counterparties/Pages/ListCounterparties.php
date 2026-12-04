@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Counterparties\Pages;
 
 use App\Filament\Resources\Counterparties\CounterpartyResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListCounterparties extends ListRecords
@@ -12,8 +11,6 @@ class ListCounterparties extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [
-            CreateAction::make(),
-        ];
+        return [];
     }
 }

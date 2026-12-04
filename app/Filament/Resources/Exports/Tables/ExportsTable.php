@@ -4,9 +4,6 @@ namespace App\Filament\Resources\Exports\Tables;
 
 use App\Models\Export;
 use Filament\Actions\Action;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -31,12 +28,6 @@ class ExportsTable
                     ->icon('heroicon-o-arrow-down-tray')
                     ->visible(fn (Export $record): bool => filled($record->zip_path))
                     ->action(fn (Export $record): BinaryFileResponse => response()->download(storage_path('app/'.$record->zip_path), 'Export.zip')),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }

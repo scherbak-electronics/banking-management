@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Counterparties;
 
-use App\Filament\Resources\Counterparties\Pages\CreateCounterparty;
 use App\Filament\Resources\Counterparties\Pages\EditCounterparty;
 use App\Filament\Resources\Counterparties\Pages\ListCounterparties;
 use App\Filament\Resources\Counterparties\Schemas\CounterpartyForm;
@@ -41,7 +40,6 @@ class CounterpartyResource extends Resource
     {
         return [
             'index' => ListCounterparties::route('/'),
-            'create' => CreateCounterparty::route('/create'),
             'edit' => EditCounterparty::route('/{record}/edit'),
         ];
     }

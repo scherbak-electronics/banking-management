@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Exports;
 
 use App\Filament\Resources\Exports\Pages\CreateExport;
-use App\Filament\Resources\Exports\Pages\EditExport;
 use App\Filament\Resources\Exports\Pages\ListExports;
 use App\Filament\Resources\Exports\Schemas\ExportForm;
 use App\Filament\Resources\Exports\Tables\ExportsTable;
@@ -42,7 +41,6 @@ class ExportResource extends Resource
         return [
             'index' => ListExports::route('/'),
             'create' => CreateExport::route('/create'),
-            'edit' => EditExport::route('/{record}/edit'),
         ];
     }
 }

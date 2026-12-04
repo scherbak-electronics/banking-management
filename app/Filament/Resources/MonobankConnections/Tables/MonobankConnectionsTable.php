@@ -3,8 +3,7 @@
 namespace App\Filament\Resources\MonobankConnections\Tables;
 
 use App\Models\MonobankConnection;
-use App\Services\Monobank\AccountSynchronizer;
-use App\Services\Monobank\MonobankApiClient;
+use App\Services\Monobank\ConnectionVerifier;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -51,21 +50,13 @@ class MonobankConnectionsTable
                 Action::make('checkConnection')
                     ->label('Перевірити')
                     ->icon('heroicon-o-signal')
-                    ->action(function (MonobankConnection $record, MonobankApiClient $client, AccountSynchronizer $synchronizer): void {
+                    ->action(function (MonobankConnection $record, ConnectionVerifier $verifier): void {
                         try {
-                            $clientInfo = $client->clientInfo($record->token);
-
-                            $record->update([
-                                'owner_name' => $clientInfo['name'] ?? null,
-                                'status' => 'connected',
-                                'client_snapshot' => $clientInfo,
-                                'checked_at' => now(),
-                            ]);
-                            $synchronizer->synchronize($record, $clientInfo);
+                            $count = $verifier->verify($record);
 
                             Notification::make()
                                 ->title('Підключення до Monobank працює')
-                                ->body('Отримано рахунків: '.count($clientInfo['accounts'] ?? []))
+                                ->body("Отримано рахунків: {$count}")
                                 ->success()
                                 ->send();
                         } catch (Throwable $exception) {

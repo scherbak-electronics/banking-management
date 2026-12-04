@@ -32,7 +32,7 @@ class BankAccountsTable
             ])
             ->recordActions([
                 Action::make('importStatement')
-                    ->label('Завантажити виписку')
+                    ->label('Отримати виписку')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->schema([
                         DatePicker::make('date_from')->label('Від')->default(now()->startOfMonth())->required(),

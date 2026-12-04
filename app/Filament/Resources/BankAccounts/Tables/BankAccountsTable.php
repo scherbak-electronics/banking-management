@@ -8,9 +8,6 @@ use App\Services\Monobank\StatementImporter;
 use App\Support\CurrencyCode;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
@@ -62,12 +59,6 @@ class BankAccountsTable
                             Notification::make()->title('Не вдалося завантажити виписку')->body($exception->getMessage())->danger()->send();
                         }
                     }),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }

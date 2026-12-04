@@ -1,0 +1,7 @@
+interface:
+  display_name: "Laravel Docker Development"
+  short_description: "Run Laravel development through Docker Compose"
+  default_prompt: "Use $laravel-docker-development to work on this Laravel app entirely through Docker Compose."
+
+policy:
+  allow_implicit_invocation: true

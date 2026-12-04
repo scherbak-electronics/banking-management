@@ -4,14 +4,11 @@
 .env.backup
 .env.production
 .phpactor.json
-.phpunit.result.cache
-/.codex
 /.cursor/
 /.mcp.json
 /docs/
 /.idea
 /.nova
-/.phpunit.cache
 /.vscode
 /.zed
 /auth.json
